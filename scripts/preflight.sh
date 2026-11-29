@@ -81,6 +81,16 @@ else
   ok "no attribution in commits since ${LAST:-the root}"
 fi
 
+# ------------------------------------------------------------------ R19 round
+# While an update round is open, every round target must be in Cargo.lock
+# (family crates once the project before us released). No round: exits 0.
+if [ -f ../veripublica/tools/family-deps.py ]; then
+  check "family-deps --targets paginaverto --check (R19 round targets)" \
+    python3 -I ../veripublica/tools/family-deps.py --targets paginaverto --check
+else
+  bad "../veripublica/tools/family-deps.py not found"
+fi
+
 # ------------------------------------------------------------------ registries
 for c in paginaverto-ocr paginaverto; do
   curl -sf -A "paginaverto-release (github.com/veripublica/paginaverto)" \

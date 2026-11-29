@@ -11,6 +11,19 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-11-29
+
+### Changed
+
+- **Dependencies brought up to date.** 10 crates in `Cargo.lock` move to
+  newer patch or minor releases, among them `zip` from 9.8.2 to 9.9.0 (it
+  writes the CLI's output) and `nix` from 0.31.4 to 0.32.0 (macOS and the
+  BSDs only). The output is unchanged: on 12 PDFs, the 11 that convert give
+  byte-identical zips, and the one refused gets the same error.
+- **`homepage` removed from the crates.io manifests**, where it only
+  repeated `repository`. Newer Cargo warns about it. crates.io still links
+  the repository. The npm package keeps its homepage.
+
 ## [0.3.4] - 2026-11-26
 
 ### Changed

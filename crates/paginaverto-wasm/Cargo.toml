@@ -9,7 +9,8 @@ rust-version.workspace = true
 license.workspace = true
 # npm's canonical repository.url form (wasm-pack copies it into package.json).
 repository = "git+https://github.com/veripublica/paginaverto.git"
-homepage.workspace = true
+# Kept for npm: wasm-pack copies it into package.json (family rule, 2026-11-26).
+homepage = "https://github.com/veripublica/paginaverto"
 # Not on crates.io: its consumer is npm, as @veripublica/paginaverto-wasm,
 # built by wasm-pack (publish-npm.yml), as kepubverto-wasm is.
 publish = false
