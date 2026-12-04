@@ -11,6 +11,20 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-04
+
+### Changed
+
+- **Dependencies brought up to date.** 4 crates in `Cargo.lock` move to newer
+  patch releases: `sha2` to 0.11.3, `pin-project-lite` to 0.2.19, `zune-core`
+  to 0.5.4 and `android_system_properties` to 0.1.7. The `sha2` and
+  `pin-project-lite` versions used before were yanked from crates.io. `sha2`
+  0.11.2 also has an advisory
+  ([GHSA-3wc7-wpgp-g7qq](https://github.com/RustCrypto/hashes/security/advisories/GHSA-3wc7-wpgp-g7qq))
+  about SHA-384 and SHA-512 on 32-bit RISC-V, which none of the released
+  binaries target. The output is unchanged: on 12 PDFs, the 11 that convert
+  give byte-identical zips, and the one refused gets the same error.
+
 ## [0.3.5] - 2026-11-29
 
 ### Changed
