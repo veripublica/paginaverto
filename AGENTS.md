@@ -35,7 +35,11 @@ figures in reading order, from three kinds of PDF, and from page images:
    same way.
 
 It then removes running heads and feet and page numbers, joins words split by a
-line-break hyphen, and finds the headings. Chapters start where the PDF's own
+line-break hyphen, and finds the headings. A page number printed with something
+around it (`- 12 -`, `X 12 X`) goes once the same dress recurs at the top or
+bottom of at least a quarter of the pages with rising numbers; where it was read
+into the page's first or last paragraph it is cut out, and a sentence broken
+across the page joins again. `Options::keep_decorated_page_numbers` keeps them. Chapters start where the PDF's own
 outline says, when it is a real table of contents. Otherwise a heading is what
 looks like one (capitals, or a large font on a born-digital page), and a printed
 table of contents, if the book has one, tells the chapters from the subheadings.
@@ -86,6 +90,7 @@ enum Input<'a> { Path(&'a Path), Bytes(&'a [u8]) }
 #[non_exhaustive] struct Options {
     language: Option<String>, ocr: Ocr, limits: Limits,
     threads: Option<usize>, cancel: Cancel, progress: Option<Progress>,
+    keep_decorated_page_numbers: bool,
 }
 enum Ocr { Off, Models { detection: Vec<u8>, recognition: Vec<u8> } }
 #[non_exhaustive] struct Document {
@@ -404,6 +409,9 @@ readable can still decode wrongly, if its encoding names glyphs without meaning.
 - An outline's chapter that is found on neither its page nor the next starts at
   the top of its page, wherever its text really begins, and its printed title stays
   in the text as a paragraph.
+- A dressed page number in roman numerals (`- xii -`) stays, and so does one
+  that is neither the first nor the last block of its page. The command line
+  has no switch to keep dressed page numbers yet; the library has.
 
 Since 0.1.4, figures with
 filters in front of `DCTDecode` (`/Filter [/FlateDecode /DCTDecode]`) have those
@@ -557,6 +565,16 @@ version, and epublift follows paginaverto. So do not run a plain
   12 local PDFs: the 11 that convert give byte-identical zips, and the one
   refused gets the same error. On a 15 MB file, `inspect` takes 0.07 s
   instead of 0.06 s.
+- **Dressed page numbers, against 0.3.7,** 2026-12-10, on the same 12 local
+  PDFs: 10 of the 11 that convert give byte-identical zips, and the refused one
+  the same error. The eleventh prints its page number and a two-word running
+  head (`12 Aaaaa Aaaaaaa`) where it was read into the first paragraph of 50
+  pages: all 50 are cut (numbers 12 to 292, rising throughout), nothing else
+  is lost, 36 paragraphs broken across a page join again (1,108 to 1,072
+  blocks), and 3 words broken by a hyphen there are whole again. The public
+  text-layer set is unchanged (CER 0.00%, every paragraph). The rule follows
+  the one an epublift contributor wrote (epublift PR #71); the code is
+  paginaverto's own.
 
 ## Layout
 

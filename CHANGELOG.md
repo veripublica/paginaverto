@@ -11,6 +11,22 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Page numbers printed with something around them go:** `- 12 -`,
+  `X 12 X`, `~ 12 ~`, and a number with a short running head such as
+  `12 Book Title`. Until now each came through as a paragraph of its own, and
+  where the PDF put it inside the text of the next page, it sat in the middle
+  of the sentence that ran across the page. Now it is removed, the sentence is
+  joined again, and a word broken by a hyphen there is made whole. A dress
+  counts when it recurs at the top or bottom of at least a quarter of the
+  pages and its numbers rise, so a numbered chapter title stays. On 12 local
+  PDFs, one book changes: 50 such numbers cut, 36 paragraphs rejoined, 3
+  hyphenated words made whole; the other ten that convert are unchanged.
+- **`Options::keep_decorated_page_numbers`** keeps them, as 0.3.7 did. Bare
+  numbers and running heads still always go. The command line has no switch
+  for it yet.
+
 ## [0.3.7] - 2026-12-10
 
 ### Changed

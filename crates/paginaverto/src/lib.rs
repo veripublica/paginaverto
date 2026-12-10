@@ -30,6 +30,7 @@ use parallel::Pool;
 
 mod decode;
 mod document;
+mod folios;
 mod images;
 mod inspect;
 mod languages;
@@ -85,6 +86,12 @@ pub struct Options {
     pub cancel: Cancel,
     /// Told about each page as it finishes.
     pub progress: Option<Progress>,
+    /// Keep page numbers printed with something around them (`- 12 -`,
+    /// `X 12 X`) as paragraphs. By default they go: once the same dress
+    /// recurs at the top or bottom of at least a quarter of the pages, with
+    /// rising numbers. A bare number (`12`, `xiv`) and a running head always
+    /// go.
+    pub keep_decorated_page_numbers: bool,
 }
 
 /// Character recognition for scans with no text layer.
@@ -279,7 +286,7 @@ fn finish(
     opts: &Options,
 ) -> Result<Document, Error> {
     let marks = outline::chapter_marks(&metadata.outline);
-    let built = structure::build(&pages, marks.as_deref());
+    let built = structure::build(&pages, marks.as_deref(), opts.keep_decorated_page_numbers);
     if !built.has_content {
         return Err(match kind {
             text::Kind::Scan => Error::OcrFoundNothing,

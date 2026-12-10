@@ -1,5 +1,5 @@
-//! From page text to blocks: drop running heads, page numbers and line-break
-//! hyphens, then find the headings. The outline, when it is a real table of
+//! From page text to blocks: drop running heads, page numbers (bare or
+//! dressed) and line-break hyphens, then find the headings. The outline, when it is a real table of
 //! contents, says where chapters start; the look of the text does otherwise.
 
 use std::collections::{HashMap, HashSet};
@@ -7,6 +7,7 @@ use std::collections::{HashMap, HashSet};
 use regex::Regex;
 
 use crate::document::{Block, BlockBox, BlockKind, Figure};
+use crate::folios::{self, Folios, Trim};
 use crate::outline::Mark;
 use crate::text::{self, Marked, Page, TextBlock};
 
@@ -46,9 +47,14 @@ pub(crate) struct Built {
     pub fails_quality_gate: bool,
 }
 
-/// Build the blocks from the pages, in order.
-pub(crate) fn build(pages: &[Page], marks: Option<&[Mark]>) -> Built {
+/// Build the blocks from the pages, in order. `keep_folios` keeps dressed
+/// page numbers (`- 12 -`) as text.
+pub(crate) fn build(pages: &[Page], marks: Option<&[Mark]>, keep_folios: bool) -> Built {
     let heads = running_heads(pages);
+    let folios = match keep_folios {
+        true => Folios::default(),
+        false => folios::find(pages),
+    };
     let dehyphen = Regex::new(r"(\p{L})-\s+(\p{Ll})").expect("a valid pattern");
     let marks = marks.unwrap_or_default();
     // A heading the outline does not know sits below every level it has.
@@ -114,7 +120,12 @@ pub(crate) fn build(pages: &[Page], marks: Option<&[Mark]>) -> Built {
             if is_page_number(block.str()) || heads.contains(&template(block.str())) {
                 continue;
             }
-            let clean = without_hyphens(&block.text, &dehyphen);
+            let cut = match folios.trim(block, at == 0, at + 1 == page.blocks.len()) {
+                Trim::Drop => continue,
+                Trim::Cut(rest) => Some(rest),
+                Trim::Keep => None,
+            };
+            let clean = without_hyphens(cut.as_ref().unwrap_or(&block.text), &dehyphen);
             if clean.text.is_empty() {
                 continue;
             }
@@ -565,7 +576,7 @@ mod tests {
                 ..p.clone()
             })
             .collect();
-        build(&pages, marks).blocks
+        build(&pages, marks, false).blocks
     }
 
     fn body(blocks: &[Block]) -> String {
@@ -837,7 +848,7 @@ mod tests {
             ..Page::default()
         }];
         let marks = [mark(1, "Her Name", 1)];
-        let built = build(&pages, Some(&marks));
+        let built = build(&pages, Some(&marks), false);
         assert_eq!(built.blocks.len(), 1);
         assert!(!built.has_content);
     }
@@ -858,5 +869,134 @@ mod tests {
             .map(|r| r.text)
             .collect();
         assert_eq!(italic, "kitabı");
+    }
+
+    /// Words that differ on every page, so no body line is a running head.
+    const WORDS: [&str; 12] = [
+        "alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india",
+        "juliet", "kilo", "lima",
+    ];
+
+    /// `n` pages, each a sentence and then its number in this dress.
+    fn numbered(n: usize, folio: impl Fn(usize) -> String) -> Vec<Page> {
+        (0..n)
+            .map(|i| {
+                let body = format!("The {} page ends here.", WORDS[i]);
+                page(&[&body, &folio(i + 1)])
+            })
+            .collect()
+    }
+
+    #[test]
+    fn dressed_page_numbers_go() {
+        for folio in [
+            |n| format!("- {n} -"),
+            |n| format!("X {n} X"),
+            |n| format!("~ {n} ~"),
+        ] {
+            let pages = numbered(8, folio);
+            let paras = paragraphs(&blocks(&pages));
+            assert_eq!(paras.len(), 8, "{paras:?}");
+            assert!(paras.iter().all(|p| p.starts_with("The ")), "{paras:?}");
+            let kept = paragraphs(&build(&pages, None, true).blocks);
+            assert_eq!(kept.len(), 16, "kept when asked: {kept:?}");
+        }
+    }
+
+    #[test]
+    fn a_dressed_number_at_the_top_goes_too() {
+        let pages: Vec<Page> = (0..8)
+            .map(|i| {
+                page(&[
+                    &format!("- {} -", i + 1),
+                    &format!("The {} page.", WORDS[i]),
+                ])
+            })
+            .collect();
+        assert_eq!(paragraphs(&blocks(&pages)).len(), 8);
+    }
+
+    /// A book whose page 5 goes on from page 4 mid-sentence, the number of
+    /// page 5 read into its first paragraph.
+    fn broken_across(end: &str, start: &str) -> Vec<Page> {
+        let mut pages = numbered(8, |n| format!("- {n} -"));
+        pages[3] = page(&[&format!("The delta page says {end}"), "- 4 -"]);
+        pages[4] = page(&[&format!("- 5 - {start}"), "- 5 -"]);
+        pages[4].blocks.pop();
+        pages
+    }
+
+    #[test]
+    fn a_glued_number_is_cut_and_the_sentence_joined() {
+        let paras = paragraphs(&blocks(&broken_across("that the", "story went on.")));
+        assert!(
+            paras.contains(&"The delta page says that the story went on.".to_string()),
+            "{paras:?}"
+        );
+        assert!(!paras.iter().any(|p| p.contains("- 5 -")), "{paras:?}");
+    }
+
+    #[test]
+    fn a_glued_number_is_cut_and_the_word_made_whole() {
+        let paras = paragraphs(&blocks(&broken_across("the inter-", "national story.")));
+        assert!(
+            paras.contains(&"The delta page says the international story.".to_string()),
+            "{paras:?}"
+        );
+    }
+
+    #[test]
+    fn a_glued_number_before_a_new_sentence_leaves_a_paragraph() {
+        let paras = paragraphs(&blocks(&broken_across("an end.", "Another begins.")));
+        assert!(paras.contains(&"Another begins.".to_string()), "{paras:?}");
+        assert!(
+            paras.contains(&"The delta page says an end.".to_string()),
+            "{paras:?}"
+        );
+    }
+
+    #[test]
+    fn italics_survive_the_cut() {
+        let mut pages = broken_across("that the", "story went on.");
+        let block = &mut pages[4].blocks[0];
+        let story = block.text.text.find("story").unwrap();
+        for (i, (at, _)) in block.text.text.char_indices().enumerate() {
+            block.text.italic[i] = (story..story + 5).contains(&at);
+        }
+        let joined = blocks(&pages)
+            .into_iter()
+            .find(|b| b.text().contains("went on"))
+            .unwrap();
+        let BlockKind::Paragraph { runs } = joined.kind else {
+            panic!("a paragraph");
+        };
+        let italic: String = runs
+            .into_iter()
+            .filter(|r| r.italic)
+            .map(|r| r.text)
+            .collect();
+        assert_eq!(italic, "story");
+    }
+
+    #[test]
+    fn numbers_that_do_not_rise_stay() {
+        let pages = numbered(8, |n| format!("- {} -", 9 - n));
+        assert_eq!(paragraphs(&blocks(&pages)).len(), 16);
+    }
+
+    #[test]
+    fn a_numbered_title_now_and_then_stays() {
+        // "Part 1" to "Part 3" at the top of 3 pages of 16: too few for the book.
+        let mut pages = numbered(12, |n| format!("{} words", WORDS[n - 1]));
+        pages.extend(numbered(4, |n| format!("{} words", WORDS[n + 7])));
+        for (i, p) in [0, 5, 10].into_iter().enumerate() {
+            pages[p]
+                .blocks
+                .insert(0, TextBlock::plain(format!("Part {}", i + 1)));
+        }
+        let paras = paragraphs(&blocks(&pages)).join("\n");
+        for n in 1..=3 {
+            assert!(paras.contains(&format!("Part {n}")), "{paras}");
+        }
     }
 }

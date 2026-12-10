@@ -222,6 +222,70 @@ fn heading_starts_a_chapter_and_running_head_goes() {
     assert!(!all.contains("RUNNING HEAD"), "running head kept");
 }
 
+/// Fourteen pages, each with its number in a dress at the foot, and a
+/// sentence that runs from page 7 onto page 8.
+fn dressed_numbers() -> Vec<u8> {
+    let words = [
+        "alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india",
+        "juliet", "kilo", "lima", "mike", "november",
+    ];
+    let line = |ops: &mut Vec<Operation>, y: i64, text: String| {
+        ops.extend([
+            op("BT", vec![]),
+            op("Tf", vec!["F1".into(), 10.into()]),
+            op("Td", vec![72.into(), y.into()]),
+            op("Tj", vec![Object::string_literal(text)]),
+            op("ET", vec![]),
+        ]);
+    };
+    let pages: Vec<Vec<Operation>> = (0..14)
+        .map(|i| {
+            let mut ops = Vec::new();
+            let (first, last) = match i {
+                7 => (
+                    "story went on",
+                    "This page was generated from known text and the",
+                ),
+                6 => ("This page was generated", "and in the middle of it the"),
+                _ => ("This page was generated", "from known text and ends there."),
+            };
+            line(&mut ops, 700, format!("{first} {} one.", words[i]));
+            line(
+                &mut ops,
+                686,
+                format!("It is long enough to count {} two.", words[i]),
+            );
+            line(&mut ops, 672, last.to_string());
+            line(&mut ops, 60, format!("- {} -", i + 1));
+            ops
+        })
+        .collect();
+    pdf(simple_font, None, &pages)
+}
+
+#[test]
+fn dressed_page_numbers_go_and_a_broken_sentence_joins() {
+    let bytes = dressed_numbers();
+    let paras = paragraphs(&bytes);
+    assert_eq!(paras.len(), 13, "{paras:#?}");
+    assert!(!paras.iter().any(|p| p.contains(" -")), "{paras:#?}");
+    assert!(
+        paras[6].ends_with("and in the middle of it the story went on hotel one. It is long enough to count hotel two. This page was generated from known text and the"),
+        "{}",
+        paras[6]
+    );
+
+    let mut keep = Options::default();
+    keep.keep_decorated_page_numbers = true;
+    let kept = read(Input::Bytes(&bytes), &keep).unwrap();
+    let footers = kept
+        .blocks
+        .iter()
+        .filter(|b| b.text().starts_with("- "))
+        .count();
+    assert_eq!(footers, 14);
+}
+
 /// A page-sized gray image and no text: a scan.
 fn scan() -> Vec<u8> {
     scan_of(None)
