@@ -11,6 +11,28 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-10
+
+### Changed
+
+- **paginaverto is licensed under AGPL-3.0-only alone.** It is no longer also
+  offered under a commercial licence, and `LICENSE-COMMERCIAL.md` is gone from
+  the repository, the crates, the release archives and the npm package. Pull
+  requests are now welcome under AGPL-3.0-only; contributors keep their
+  copyright and sign nothing (`CONTRIBUTING.md`). Earlier versions keep the
+  terms they were released under.
+- **The CI audit runs `cargo audit` directly** (cargo-audit 0.23.0) instead of
+  through `rustsec/audit-check`. The job is faster and needs only read access.
+
+### Security
+
+- **`serde_json` moves to 1.0.157**, which fixes RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650 and RUSTSEC-2026-0659. paginaverto only writes JSON (the
+  CLI's output) and never parses untrusted JSON, so none of the three reached
+  it.
+- **`serde`, `serde_core` and `serde_derive` move to 1.0.230**: 1.0.229 was
+  yanked.
+
 ## [0.3.6] - 2026-12-04
 
 ### Changed

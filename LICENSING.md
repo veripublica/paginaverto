@@ -1,7 +1,8 @@
 # Licensing, in plain terms
 
-`paginaverto` is dual-licensed: **AGPL-3.0-only** ([`LICENSE`](./LICENSE)) **OR** a
-commercial license ([`LICENSE-COMMERCIAL.md`](./LICENSE-COMMERCIAL.md)).
+`paginaverto` is licensed under **AGPL-3.0-only** ([`LICENSE`](./LICENSE)). Until
+version 0.3.6 it was also offered under a commercial licence; that offer has
+ended, and there is no other licence to ask for.
 
 This page answers the questions people ask before adopting it, and it is short
 on purpose. **The full answers, including the GPL-compatibility reasoning
@@ -29,31 +30,30 @@ by structure: headings, paragraphs, footnotes and figures. It adds nothing
 expressive of ours. Whether you may use the document itself is between you and
 its rights holder. That question was the same before you ran this tool.
 
-## I digitise documents commercially. Do I need the commercial license?
+## I digitise documents commercially. Do I need permission?
 
-**No.** You need no commercial license and no permission to run
+**No.** You need no permission to run
 `paginaverto`: on your own documents or on customers' documents, inside your
 company, as often as you like, and for money. How you may *use* it is the same
 for hobbyists and companies.
 
-## What is the commercial license actually for?
+## When does the AGPL ask something of me?
 
-It covers two narrow cases. Both are about **distributing or serving this
-code**, not about using it:
+In two cases, both about **distributing or serving this code** rather than
+using it:
 
-1. **Embedding `paginaverto` in a closed-source product you distribute**, such
-   as a reading app, a scanner's software or a digitisation pipeline, without
-   meeting the AGPL's source-disclosure obligations.
-2. **Running a modified version as a network service** without publishing your
-   modifications.
+1. **You distribute a product that contains `paginaverto`**, such as a reading
+   app, a scanner's software or a digitisation pipeline. Its source has to be
+   available under the AGPL.
+2. **You run a modified version as a network service.** Its users have to be
+   able to get your modified source.
 
-Nothing else. If you are not doing one of those two things, the AGPL is free
-and sufficient.
+If you are not doing one of those two things, the AGPL asks nothing of you.
 
 ## What about the recognition models?
 
 Character recognition uses trained models. **A model is not code, and it is
-not covered by either of the licenses above.** Each model keeps its own
+not covered by the license above.** Each model keeps its own
 license, which this project states where it uses the model.
 
 - The models of the [ocrs](https://github.com/robertknight/ocrs) engine are
@@ -69,8 +69,8 @@ license, which this project states where it uses the model.
 - If this project ever trains a model of its own, this page will name the
   data it was trained on and the license that follows from that.
 
-The commercial license covers `paginaverto`'s code. It cannot relicense a
-model that someone else trained.
+`paginaverto`'s licence covers its code. It cannot relicense a model that
+someone else trained.
 
 ## Can a Sigil or calibre plugin use `paginaverto`? Can GPL-3.0 software?
 
@@ -81,9 +81,8 @@ It walks through GPLv3 §13 and AGPLv3 §13 and quotes both.
 
 ## Contributing
 
-External contributions are not accepted yet. Selling commercial licenses
-requires the copyright holder to hold full copyright, so a CLA has to exist
-before any external code can be merged, and that mechanism is not built yet.
+Contributions are welcome under AGPL-3.0-only; see
+[`CONTRIBUTING.md`](./CONTRIBUTING.md). You keep the copyright in your work.
 
 ---
 

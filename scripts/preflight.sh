@@ -50,7 +50,7 @@ awk '/^## \[Unreleased\]/{f=1;next} f&&/^## \[/{exit} f&&NF{n++} END{exit n?1:0}
   || bad "[Unreleased] still has entries: move them into [$V]"
 # The licence files each package ships are copies of the repository's.
 for c in paginaverto paginaverto-ocr paginaverto-wasm; do
-  for f in LICENSE LICENSE-COMMERCIAL.md; do
+  for f in LICENSE; do
     cmp -s "$f" "crates/$c/$f" && ok "crates/$c/$f matches $f" || bad "crates/$c/$f differs from $f (re-copy it)"
   done
 done

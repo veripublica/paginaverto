@@ -5,10 +5,10 @@ library and a CLI (`cli` feature). A veripublica family tool. epublift is the fi
 paginaverto's output.
 
 - **Repo:** `github.com/veripublica/paginaverto` (public, `main`).
-- **License:** `AGPL-3.0-only OR LicenseRef-veripublica-Commercial`. Never
-  depend on anything AGPL-only or more restrictive (not imagoverto). Models
-  keep their own licenses (ocrs models: CC BY-SA 4.0). No external PRs until
-  a CLA exists.
+- **License:** `AGPL-3.0-only` alone (the commercial offer ended after
+  0.3.6). Never depend on anything AGPL-only or more restrictive (not
+  imagoverto). Models keep their own licenses (ocrs models: CC BY-SA 4.0).
+  PRs welcome under AGPL-3.0-only, inbound = outbound, no CLA.
 - **The plan:** `veripublica/paginaverto/PLAN-0.2.0.md` (0.3 is next: Turkish
   OCR, JBIG2/JPEG2000, page images). Read it before starting a step.
 

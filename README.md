@@ -26,4 +26,4 @@ This is an early version. 0.1 did what epublift's own PDF import did, faults inc
 
 It runs offline and never downloads anything. You download the two OCR model files once yourself; [AGENTS.md](https://github.com/veripublica/paginaverto/blob/main/AGENTS.md#ocr-reading-scans-and-page-images) says how, step by step. The API, the known limits and the measurements are in [AGENTS.md](https://github.com/veripublica/paginaverto/blob/main/AGENTS.md).
 
-The documents you read are yours, and extracting their text puts no licence on the result. The code is AGPL-3.0-only, or under a commercial licence if you want to embed it in a closed-source product or run a modified version as a service. [LICENSING.md](https://github.com/veripublica/paginaverto/blob/main/LICENSING.md) has the details.
+The documents you read are yours, and extracting their text puts no licence on the result. The code is AGPL-3.0-only, and pull requests are welcome under it. [LICENSING.md](https://github.com/veripublica/paginaverto/blob/main/LICENSING.md) has the details.

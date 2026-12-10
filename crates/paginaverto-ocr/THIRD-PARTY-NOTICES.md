@@ -1,7 +1,7 @@
 # Third-party notices
 
-paginaverto's own code is under the licences in `LICENSE` and
-`LICENSE-COMMERCIAL.md`. One file from elsewhere is built into it.
+paginaverto's own code is under the licence in `LICENSE`
+(AGPL-3.0-only). One file from elsewhere is built into it.
 
 ## PaddleOCR's Latin character list
 

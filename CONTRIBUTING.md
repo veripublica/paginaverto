@@ -1,16 +1,27 @@
 # Contributing
 
-`paginaverto` is dual-licensed under AGPL-3.0-only OR a commercial license
-(`LicenseRef-veripublica-Commercial`). Selling commercial licenses requires
-the copyright holder to hold full copyright over the entire codebase.
+Contributions are welcome. `paginaverto` is licensed under **AGPL-3.0-only**
+([`LICENSE`](./LICENSE)), and so is everything contributed to it: by opening a
+pull request you agree that your contribution is licensed under AGPL-3.0-only,
+and you confirm that you have the right to license it that way. You keep the
+copyright in your work. There is no contributor agreement to sign.
 
-**As a result: external contributions (PRs) are not being accepted yet.**
-A Contributor License Agreement (or equivalent copyright assignment) must be
-in place before any external code can be merged, and that mechanism has not
-been finalized yet.
+## The most useful contribution
 
-If you'd like to contribute in the future, feel free to open an issue to
-discuss the idea — just don't expect PRs to be merged until the CLA process
-is live.
+A document that `paginaverto` reads wrong: a lost or misplaced paragraph, a
+heading it misses, a footnote in the running text. Please [open an
+issue](https://github.com/veripublica/paginaverto/issues) with the smallest
+document you are free to share that shows it, the output, and what you
+expected.
+
+## Before a pull request
+
+- For anything larger than a small fix, open an issue first, so we can agree on
+  the approach before you spend time on it.
+- A change to the output is measured: say what it changes, on which documents.
+- Don't commit documents you may not share. Tests build the files they need in
+  code, from known or public-domain text.
+- `cargo fmt --all --check`, `cargo clippy --workspace --all-targets` and
+  `cargo test --workspace` must pass.
 
 Questions: baris@kayadelen.com

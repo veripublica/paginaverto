@@ -15,7 +15,6 @@ repository.workspace = true
 include = [
     "/src",
     "/LICENSE",
-    "/LICENSE-COMMERCIAL.md",
     "/THIRD-PARTY-NOTICES.md",
 ]
 

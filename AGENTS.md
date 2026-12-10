@@ -593,10 +593,10 @@ A `v*` tag releases everything: the GitHub Release page from the tag's
 
 ## Contributing and licence
 
-External pull requests are not accepted until a CLA exists; see
-`CONTRIBUTING.md`. Issues are welcome.
+Pull requests are welcome under AGPL-3.0-only; contributors keep their
+copyright and sign nothing (`CONTRIBUTING.md`). Issues are welcome too.
 
-AGPL-3.0-only or a commercial licence (`LICENSE`, `LICENSE-COMMERCIAL.md`,
-`LICENSING.md`). Extracting a document's text puts no licence on the result. The
-ocrs models are CC BY-SA 4.0, and paginaverto does not distribute them. Never add
-a dependency that is AGPL-only or more restrictive.
+AGPL-3.0-only (`LICENSE`, `LICENSING.md`); until 0.3.6 it was also offered
+under a commercial licence. Extracting a document's text puts no licence on the
+result. The ocrs models are CC BY-SA 4.0, and paginaverto does not distribute
+them. Never add a dependency that is AGPL-only or more restrictive.

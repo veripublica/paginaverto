@@ -62,7 +62,7 @@ if [ "$(printf '%s\n' "$V" 0.2.0 | sort -V | head -1)" = 0.2.0 ]; then
     (cd "$D" && grep ' paginaverto-aarch64-apple-darwin.tar.gz$' SHA256SUMS.txt | shasum -a 256 -c - >/dev/null 2>&1) \
       && ok "an archive matches its checksum" || bad "an archive does not match its checksum"
     L=$(tar tzf "$D/paginaverto-aarch64-apple-darwin.tar.gz")
-    for F in paginaverto LICENSE LICENSE-COMMERCIAL.md LICENSING.md THIRD-PARTY-NOTICES.md README.md; do
+    for F in paginaverto LICENSE LICENSING.md THIRD-PARTY-NOTICES.md README.md; do
       grep -qxF "paginaverto-aarch64-apple-darwin/$F" <<< "$L" && ok "archive holds $F" || bad "archive lacks $F"
     done
     tar xzf "$D/paginaverto-aarch64-apple-darwin.tar.gz" -C "$D"
@@ -81,7 +81,7 @@ REG=no; [ "$(printf '%s\n' "$V" 0.1.2 | sort -V | head -1)" = 0.1.2 ] && REG=yes
        -o "$W/$c.crate" "https://static.crates.io/crates/$c/$c-$V.crate"; then
     ok "crates.io serves $c $V"
     L=$(tar tzf "$W/$c.crate")
-    for f in LICENSE LICENSE-COMMERCIAL.md README.md; do
+    for f in LICENSE README.md; do
       grep -qx "$c-$V/$f" <<< "$L" && ok "$c crate has $f" || bad "$c crate lacks $f"
     done
     if [ "$c" = paginaverto-ocr ]; then
@@ -102,7 +102,7 @@ for _ in $(seq 1 "${NPM_POLLS:-40}"); do curl -sfL -o "$W/n.tgz" "$TGZ" && break
 if [ -s "$W/n.tgz" ]; then
   ok "npm serves @veripublica/paginaverto-wasm $V"
   L=$(tar tzf "$W/n.tgz")
-  for f in package/LICENSE package/LICENSE-COMMERCIAL.md package/paginaverto_wasm.d.ts package/paginaverto_wasm_bg.wasm; do
+  for f in package/LICENSE package/paginaverto_wasm.d.ts package/paginaverto_wasm_bg.wasm; do
     grep -qx "$f" <<< "$L" && ok "npm tarball has ${f#package/}" || bad "npm tarball lacks ${f#package/}"
   done
   LATEST=$(curl -sf "https://registry.npmjs.org/@veripublica%2fpaginaverto-wasm" | jq -r '."dist-tags".latest')
