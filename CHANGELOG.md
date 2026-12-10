@@ -11,6 +11,8 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-10
+
 ### Added
 
 - **Page numbers printed with something around them go:** `- 12 -`,
