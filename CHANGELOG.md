@@ -11,6 +11,17 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-12-19
+
+### Changed
+
+- **Dependencies brought up to date.** 18 crates in `Cargo.lock` move to
+  newer releases, among them `chrono` 0.4.46, `indexmap` 2.15.0, `memchr`
+  2.8.4, `moxcms` 0.8.2 (with `pxfm` 0.2.2), `rand` 0.10.5, `zlib-rs` 0.6.10
+  and `zune-jpeg` 0.5.17. No dependency requirement and no library code
+  changed. The output is unchanged: on 12 PDFs, the 11 that convert give
+  byte-identical zips, and the one refused gets the same error.
+
 ## [0.3.8] - 2026-12-10
 
 ### Added
