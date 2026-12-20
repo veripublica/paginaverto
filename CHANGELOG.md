@@ -11,6 +11,16 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+## [0.3.10] - 2026-12-20
+
+### Changed
+
+- **Dependencies brought up to date.** 5 crates in `Cargo.lock` move to
+  newer releases: `block-buffer` 0.12.3, `cc` 1.15.0, `rangemap` 1.10.0,
+  `smallvec` 1.16.7 and `zip` 9.10.0. No dependency requirement and no
+  library code changed. The output is unchanged: on 12 PDFs, the 11 that
+  convert give byte-identical zips, and the one refused gets the same error.
+
 ## [0.3.9] - 2026-12-19
 
 ### Changed
