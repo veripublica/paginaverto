@@ -15,6 +15,7 @@
 //! only ever counts more links than lopdf would follow, never fewer.
 
 use std::collections::{HashMap, HashSet};
+use std::ops::Range;
 
 use crate::Error;
 
@@ -23,7 +24,7 @@ use crate::Error;
 const MAX_LINKS: usize = 32;
 
 /// lopdf's limit on nesting, which bounds the recursion here too.
-const MAX_NESTING_DEPTH: usize = 100;
+pub(crate) const MAX_NESTING_DEPTH: usize = 100;
 
 /// Refuse a PDF whose stream lengths chain deep enough to overflow lopdf.
 pub(crate) fn check(pdf: &[u8]) -> Result<(), Error> {
@@ -46,29 +47,20 @@ fn links(pdf: &[u8]) -> Option<usize> {
     let budget = pdf.len().saturating_mul(4).saturating_add(1 << 20);
     let mut work = 0usize;
     let mut lengths: HashMap<u32, Vec<u32>> = HashMap::new();
-    let mut i = 0;
-    while i < pdf.len() {
-        if !pdf[i].is_ascii_digit() {
-            i += 1;
-            continue;
-        }
-        let run = i;
-        while i < pdf.len() && pdf[i].is_ascii_digit() {
-            i += 1;
-        }
-        let Some(body) = header_end(pdf, i) else {
-            continue;
-        };
-        let mut parser = Parser { pdf, pos: body };
-        let mut found = Vec::new();
+    for Header { run, body } in headers(pdf) {
+        let mut parser = Parser::new(pdf, body);
+        let mut found = Found::default();
         parser.dictionary(MAX_NESTING_DEPTH, Some(&mut found));
         work = work.saturating_add(parser.pos - body);
         if work > budget {
             return None;
         }
-        if !found.is_empty() {
-            for id in suffix_ids(&pdf[run..i]) {
-                lengths.entry(id).or_default().extend_from_slice(&found);
+        if !found.lengths.is_empty() {
+            for id in suffix_ids(&pdf[run]) {
+                lengths
+                    .entry(id)
+                    .or_default()
+                    .extend_from_slice(&found.lengths);
             }
         }
     }
@@ -78,6 +70,36 @@ fn links(pdf: &[u8]) -> Option<usize> {
         .map(|(&id, _)| id)
         .collect();
     Some(chained.len())
+}
+
+/// Where an indirect object could start.
+pub(crate) struct Header {
+    /// The digits its number is read from.
+    pub run: Range<usize>,
+    /// Where its value starts.
+    pub body: usize,
+}
+
+/// Every place in the file where an indirect object could start.
+pub(crate) fn headers(pdf: &[u8]) -> impl Iterator<Item = Header> + '_ {
+    let mut i = 0;
+    std::iter::from_fn(move || {
+        while i < pdf.len() {
+            if !pdf[i].is_ascii_digit() {
+                i += 1;
+                continue;
+            }
+            let start = i;
+            i = digits_end(pdf, i);
+            if let Some(body) = header_end(pdf, i) {
+                return Some(Header {
+                    run: start..i,
+                    body,
+                });
+            }
+        }
+        None
+    })
 }
 
 /// After an object number ending at `i`: the generation, `obj`, and the
@@ -95,7 +117,7 @@ fn header_end(pdf: &[u8], i: usize) -> Option<usize> {
 
 /// The object numbers lopdf could read from a run of digits: an offset may
 /// point anywhere in it, so every suffix that fits a `u32`.
-fn suffix_ids(run: &[u8]) -> Vec<u32> {
+pub(crate) fn suffix_ids(run: &[u8]) -> Vec<u32> {
     let mut ids: Vec<u32> = Vec::new();
     let (mut value, mut place) = (0u64, 1u64);
     for &d in run.iter().rev() {
@@ -136,13 +158,39 @@ fn is_regular(c: u8) -> bool {
 
 /// lopdf's grammar for direct objects, enough to find where each ends and
 /// which value a dictionary's `/Length` has. A `None` is where lopdf fails.
-struct Parser<'a> {
+pub(crate) struct Parser<'a> {
     pdf: &'a [u8],
-    pos: usize,
+    pub pos: usize,
 }
 
-impl Parser<'_> {
-    fn at(&self, tag: &[u8]) -> bool {
+/// What a dictionary holds at its own level.
+#[derive(Default)]
+pub(crate) struct Found {
+    /// The objects its referenced `/Length` values point at.
+    lengths: Vec<u32>,
+    /// Where the names of its `/First` keys start, after the slash.
+    pub firsts: Vec<usize>,
+    /// Its `/Length`, the last if there are several.
+    pub length: Length,
+    /// Whether it has a `/W`, as a cross-reference stream must.
+    pub has_widths: bool,
+}
+
+/// A dictionary's `/Length`.
+#[derive(Clone, Copy, Default)]
+pub(crate) enum Length {
+    #[default]
+    Missing,
+    Number(i64),
+    Reference(u32),
+}
+
+impl<'a> Parser<'a> {
+    pub fn new(pdf: &'a [u8], pos: usize) -> Self {
+        Parser { pdf, pos }
+    }
+
+    pub fn at(&self, tag: &[u8]) -> bool {
         self.pdf[self.pos..].starts_with(tag)
     }
 
@@ -155,7 +203,7 @@ impl Parser<'_> {
     }
 
     /// Whitespace and comments from `i`. A comment needs its end of line.
-    fn space(&self, mut i: usize) -> usize {
+    pub fn space(&self, mut i: usize) -> usize {
         loop {
             match self.pdf.get(i) {
                 Some(&c) if is_whitespace(c) => i += 1,
@@ -174,32 +222,44 @@ impl Parser<'_> {
         }
     }
 
-    fn skip_space(&mut self) {
+    pub fn skip_space(&mut self) {
         self.pos = self.space(self.pos);
     }
 
-    /// `<< (name value)* >>`. With `found`, the targets of the referenced
-    /// `/Length` values at this level are pushed to it.
-    fn dictionary(&mut self, depth: usize, mut found: Option<&mut Vec<u32>>) -> Option<()> {
+    /// `<< (name value)* >>`. What it holds at this level goes into
+    /// `found`.
+    pub fn dictionary(&mut self, depth: usize, mut found: Option<&mut Found>) -> Option<()> {
         self.eat(b"<<")?;
         self.skip_space();
         loop {
             if self.eat(b">>").is_some() {
                 return Some(());
             }
+            let key_start = self.pos + 1;
             let key = self.name()?;
             self.skip_space();
+            let value = self.pos;
             let reference = self.direct_object(depth)?;
-            if let (Some(found), Some(id)) = (found.as_deref_mut(), reference)
-                && key == b"Length"
-            {
-                found.push(id);
+            if let Some(found) = found.as_deref_mut() {
+                match (&key[..], reference) {
+                    (b"Length", Some(id)) => {
+                        found.lengths.push(id);
+                        found.length = Length::Reference(id);
+                    }
+                    (b"Length", None) => {
+                        found.length = crate::overlap::number(&self.pdf[value..self.pos])
+                            .map_or(Length::Missing, Length::Number);
+                    }
+                    (b"W", _) => found.has_widths = true,
+                    (b"First", _) => found.firsts.push(key_start),
+                    _ => {}
+                }
             }
         }
     }
 
     /// A value and the space after it. `Some(Some(id))` for a reference.
-    fn direct_object(&mut self, depth: usize) -> Option<Option<u32>> {
+    pub fn direct_object(&mut self, depth: usize) -> Option<Option<u32>> {
         if depth == 0 {
             return None;
         }
@@ -279,7 +339,7 @@ impl Parser<'_> {
 
     /// `/` and the name, `#xx` decoded. Ends at the first byte that is not
     /// part of one, as lopdf's does.
-    fn name(&mut self) -> Option<Vec<u8>> {
+    pub fn name(&mut self) -> Option<Vec<u8>> {
         self.eat(b"/")?;
         let mut out = Vec::new();
         loop {

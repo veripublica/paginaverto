@@ -117,7 +117,7 @@ impl Limits {
                 ));
             }
         }
-        Ok(())
+        crate::amplify::check_cmaps(doc)
     }
 
     fn stream_too_large(&self, stream: &Stream) -> bool {
@@ -166,14 +166,16 @@ impl Limits {
             Input::Bytes(b) => b,
         };
         crate::lengths::check(pdf)?;
-        let options =
-            lopdf::LoadOptions::with_max_decompressed_size(usize_limit(self.max_stream_bytes));
-        let doc = load_with(pdf, options).map_err(|e| match e {
+        let max = usize_limit(self.max_stream_bytes);
+        let open_error = |e| match e {
             lopdf::Error::Decompress(lopdf::DecompressError::MemoryLimitExceeded { .. }) => {
                 Self::exceeded(LimitKind::StreamBytes, self.max_stream_bytes)
             }
             e => Error::Open(crate::with_causes(&e)),
-        })?;
+        };
+        crate::amplify::check(pdf, max, open_error)?;
+        let options = lopdf::LoadOptions::with_max_decompressed_size(max);
+        let doc = load_with(pdf, options).map_err(open_error)?;
         if self.dropped_too_large_object_stream(pdf, &doc) {
             return Err(Self::exceeded(
                 LimitKind::StreamBytes,

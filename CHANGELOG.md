@@ -11,6 +11,38 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+### Security
+
+- **Four kinds of small PDF that filled the memory are refused.** The first
+  three have an advisory and no fixed lopdf release yet (0.48.0 and earlier are
+  affected). paginaverto now checks for all four itself and returns
+  `Error::Open`:
+  - An object stream that names the same large object thousands of times
+    ([GHSA-9m8p-vcxv-fcwq](https://github.com/J-F-Liu/lopdf/security/advisories/GHSA-9m8p-vcxv-fcwq)).
+    A 43 KB file took 1.3 GB, past `Limits::max_stream_bytes`.
+  - An encrypted file whose objects all run to the same `endobj`
+    ([GHSA-8vv4-5gpm-x2m7](https://github.com/J-F-Liu/lopdf/security/advisories/GHSA-8vv4-5gpm-x2m7)).
+    A 565 KB file took 1 GB, before any password was tried.
+  - A font whose `/ToUnicode` map covers up to four billion codes
+    ([GHSA-j8wj-j538-pqvm](https://github.com/J-F-Liu/lopdf/security/advisories/GHSA-j8wj-j538-pqvm)).
+    More than 2,097,152 codes in one map, or 4,194,304 in the maps of one
+    page's fonts, refuse the file; a map of every 2-byte code has 65,536.
+  - A file whose objects share the same bytes: a cross-reference table that
+    names one object many times, or streams that lie inside each other. lopdf
+    0.45 reads those bytes again for each. A 106 KB file took 930 MB. A file is
+    refused when loading it would read more than four times its size; the
+    highest of the local PDFs reads 1.45 times.
+
+  All four test files are now refused in about 10 ms with 6 MB. On 54 local PDFs
+  the output is unchanged: the 40 that convert give byte-identical zips, and
+  the others the same errors. None of the 54 is encrypted; encrypted PDFs are
+  tested on generated ones only. The checks add about 70 ms to a 15 MB file.
+
+### Fixed
+
+- A `/ToUnicode` range that starts at the very top of the 32-bit codes no
+  longer overflows, which panicked in debug builds.
+
 ## [0.3.10] - 2026-12-20
 
 ### Changed

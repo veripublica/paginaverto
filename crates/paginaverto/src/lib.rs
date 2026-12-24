@@ -28,6 +28,7 @@ use std::path::Path;
 use lopdf::ObjectId;
 use parallel::Pool;
 
+mod amplify;
 mod decode;
 mod document;
 mod folios;
@@ -37,6 +38,7 @@ mod languages;
 mod lengths;
 mod limits;
 mod outline;
+mod overlap;
 mod parallel;
 mod structure;
 mod text;

@@ -1462,13 +1462,86 @@ fn to_unicode(doc: &Document, font: &Dictionary) -> Option<(HashMap<u32, String>
 /// Also returns the code length in bytes, from the widest src token (two hex
 /// digits a byte); 2 when no src was seen. None for an empty map.
 fn parse_cmap(content: &[u8]) -> Option<(HashMap<u32, String>, usize)> {
-    #[derive(Debug)]
-    enum Tok {
-        Hex(String),
-        Open,
-        Close,
-        Word(String),
+    let toks = cmap_tokens(content);
+
+    let mut map = HashMap::new();
+    let mut src_hex = 0usize;
+    let mut k = 0;
+    while k < toks.len() {
+        match &toks[k] {
+            Tok::Word(w) if w == "beginbfchar" => {
+                k += 1;
+                while let (Some(Tok::Hex(src)), Some(Tok::Hex(dst))) =
+                    (toks.get(k), toks.get(k + 1))
+                {
+                    src_hex = src_hex.max(src.len());
+                    if let (Some(code), Some(text)) = (hex_u32(src), hex_string(dst)) {
+                        map.insert(code, text);
+                    }
+                    k += 2;
+                }
+            }
+            Tok::Word(w) if w == "beginbfrange" => {
+                k += 1;
+                while k + 2 < toks.len() {
+                    let (Tok::Hex(lo), Tok::Hex(hi)) = (&toks[k], &toks[k + 1]) else {
+                        break;
+                    };
+                    src_hex = src_hex.max(lo.len());
+                    let (Some(lo), Some(hi)) = (hex_u32(lo), hex_u32(hi)) else {
+                        break;
+                    };
+                    k += 2;
+                    match &toks[k] {
+                        Tok::Hex(dst) => {
+                            if let Some(units) = hex_units(dst) {
+                                for (off, code) in
+                                    (lo..=hi.min(lo.saturating_add(65535))).enumerate()
+                                {
+                                    let mut u = units.clone();
+                                    if let Some(last) = u.last_mut() {
+                                        *last = last.wrapping_add(off as u16);
+                                    }
+                                    map.insert(code, String::from_utf16_lossy(&u));
+                                }
+                            }
+                            k += 1;
+                        }
+                        Tok::Open => {
+                            k += 1;
+                            let mut off = 0u32;
+                            while k < toks.len() {
+                                k += 1;
+                                let Tok::Hex(d) = &toks[k - 1] else { break };
+                                if let Some(t) = hex_string(d) {
+                                    map.insert(lo.wrapping_add(off), t);
+                                }
+                                off += 1;
+                            }
+                        }
+                        _ => break,
+                    }
+                }
+            }
+            _ => k += 1,
+        }
     }
+    if map.is_empty() {
+        return None;
+    }
+    let code_len = if src_hex == 0 { 2 } else { src_hex.div_ceil(2) };
+    Some((map, code_len))
+}
+
+#[derive(Debug)]
+enum Tok {
+    Hex(String),
+    Open,
+    Close,
+    Word(String),
+}
+
+fn cmap_tokens(content: &[u8]) -> Vec<Tok> {
     let s = String::from_utf8_lossy(content);
     let b = s.as_bytes();
     let mut toks: Vec<Tok> = Vec::new();
@@ -1502,72 +1575,59 @@ fn parse_cmap(content: &[u8]) -> Option<(HashMap<u32, String>, usize)> {
             }
         }
     }
+    toks
+}
 
-    let mut map = HashMap::new();
-    let mut src_hex = 0usize;
-    let mut k = 0;
-    while k < toks.len() {
-        match &toks[k] {
-            Tok::Word(w) if w == "beginbfchar" => {
-                k += 1;
-                while let (Some(Tok::Hex(src)), Some(Tok::Hex(dst))) =
-                    (toks.get(k), toks.get(k + 1))
-                {
-                    src_hex = src_hex.max(src.len());
-                    if let (Some(code), Some(text)) = (hex_u32(src), hex_string(dst)) {
-                        map.insert(code, text);
-                    }
-                    k += 2;
-                }
-            }
-            Tok::Word(w) if w == "beginbfrange" => {
-                k += 1;
-                while k + 2 < toks.len() {
-                    let (Tok::Hex(lo), Tok::Hex(hi)) = (&toks[k], &toks[k + 1]) else {
-                        break;
-                    };
-                    src_hex = src_hex.max(lo.len());
-                    let (Some(lo), Some(hi)) = (hex_u32(lo), hex_u32(hi)) else {
-                        break;
-                    };
-                    k += 2;
-                    match &toks[k] {
-                        Tok::Hex(dst) => {
-                            if let Some(units) = hex_units(dst) {
-                                for (off, code) in (lo..=hi.min(lo + 65535)).enumerate() {
-                                    let mut u = units.clone();
-                                    if let Some(last) = u.last_mut() {
-                                        *last = last.wrapping_add(off as u16);
-                                    }
-                                    map.insert(code, String::from_utf16_lossy(&u));
-                                }
-                            }
-                            k += 1;
-                        }
-                        Tok::Open => {
-                            k += 1;
-                            let mut off = 0u32;
-                            while k < toks.len() {
-                                k += 1;
-                                let Tok::Hex(d) = &toks[k - 1] else { break };
-                                if let Some(t) = hex_string(d) {
-                                    map.insert(lo + off, t);
-                                }
-                                off += 1;
-                            }
-                        }
-                        _ => break,
-                    }
-                }
-            }
-            _ => k += 1,
+/// What the `bfrange` entries of a CMap expand to: the codes each covers,
+/// times the length of its target. Never less than what this parser or
+/// lopdf's, which allows comments, would expand.
+pub(crate) fn cmap_cost(content: &[u8]) -> u64 {
+    let cost = range_cost(&cmap_tokens(content));
+    if !content.contains(&b'%') {
+        return cost;
+    }
+    let mut bare = Vec::with_capacity(content.len());
+    let mut in_comment = false;
+    for &c in content {
+        match c {
+            b'\r' | b'\n' => in_comment = false,
+            b'%' => in_comment = true,
+            _ => {}
+        }
+        if !in_comment {
+            bare.push(c);
         }
     }
-    if map.is_empty() {
-        return None;
+    cost.max(range_cost(&cmap_tokens(&bare)))
+}
+
+fn range_cost(toks: &[Tok]) -> u64 {
+    let mut cost = 0u64;
+    let mut k = 0;
+    while k < toks.len() {
+        let in_section = matches!(&toks[k], Tok::Word(w) if w == "beginbfrange");
+        k += 1;
+        while in_section && let Some([Tok::Hex(lo), Tok::Hex(hi), target]) = toks.get(k..k + 3) {
+            let (Some(lo), Some(hi)) = (hex_u32(lo), hex_u32(hi)) else {
+                break;
+            };
+            let codes = (u64::from(hi) + 1).saturating_sub(u64::from(lo));
+            k += 3;
+            let units = match target {
+                Tok::Hex(dst) => dst.len().div_ceil(4).max(1) as u64,
+                Tok::Open => {
+                    while let Some(Tok::Hex(_)) = toks.get(k) {
+                        k += 1;
+                    }
+                    k += 1;
+                    1
+                }
+                _ => break,
+            };
+            cost = cost.saturating_add(codes.saturating_mul(units));
+        }
     }
-    let code_len = if src_hex == 0 { 2 } else { src_hex.div_ceil(2) };
-    Some((map, code_len))
+    cost
 }
 
 fn hex_u32(s: &str) -> Option<u32> {

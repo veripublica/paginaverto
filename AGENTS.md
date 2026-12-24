@@ -399,6 +399,16 @@ readable can still decode wrongly, if its encoding names glyphs without meaning.
   (GHSA-4597-5x94-x3xg), and too deep a chain aborts the process. Every place
   an object could start is checked before lopdf parses the file, and more than
   32 links refuse it as `Error::Open`. A correct PDF has none.
+- Four more ways to make lopdf multiply a small file are refused as
+  `Error::Open` (`amplify.rs`, `overlap.rs`): object streams whose entries
+  overlap (GHSA-9m8p-vcxv-fcwq), encrypted objects that share one `endobj`
+  (GHSA-8vv4-5gpm-x2m7), and objects that share bytes, named twice by a
+  cross-reference table or lying inside each other, all three when reading them
+  would take more than four times their size plus 64 KiB, and `/ToUnicode` maps
+  of more than 2,097,152 codes, or 4,194,304 on one page (GHSA-j8wj-j538-pqvm).
+  To see the object streams, a PDF that has any is loaded twice, the first time
+  with none of them unpacked. An object stream that keeps its own `/Length` in
+  an object stream, which the PDF specification forbids, is refused too.
 - The language is required for OCR, and recorded. OCR uses it for one thing: in
   Turkish and Azerbaijani, the Latin model favours İ over I and ı over i where it
   hesitates.
@@ -565,6 +575,11 @@ version, and epublift follows paginaverto. So do not run a plain
   12 local PDFs: the 11 that convert give byte-identical zips, and the one
   refused gets the same error. On a 15 MB file, `inspect` takes 0.07 s
   instead of 0.06 s.
+- **The checks for shared bytes and CMaps, against 0.3.10,** 2026-12-25, on 54 local
+  PDFs, 15 with object streams and none encrypted: the 40 that convert give
+  byte-identical zips, and the others the same errors. On a 15 MB file with
+  object streams, `inspect` takes 0.15 s instead of 0.08 s. Loading reads 0.99 times
+  the file at the median and 1.45 times at most; the limit is 4.
 - **Dressed page numbers, against 0.3.7,** 2026-12-10, on the same 12 local
   PDFs: 10 of the 11 that convert give byte-identical zips, and the refused one
   the same error. The eleventh prints its page number and a two-word running
