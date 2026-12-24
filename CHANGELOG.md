@@ -11,6 +11,8 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+## [0.3.11] - 2026-12-25
+
 ### Security
 
 - **Four kinds of small PDF that filled the memory are refused.** The first
