@@ -322,10 +322,8 @@ fn rows(stream: &Stream, max_stream: usize, out: &mut HashSet<(u32, u32)>) -> Op
     let mut rows = content.chunks_exact((kind + offset + generation as usize).max(1));
     let size = stream.dict.get(b"Size").and_then(Object::as_i64).ok()?;
     let big_endian = |bytes: &[u8]| bytes.iter().fold(0u32, |n, &b| (n << 8) | u32::from(b));
-    for section in array(b"Index")
-        .unwrap_or_else(|| vec![0, size])
-        .chunks_exact(2)
-    {
+    let sections = array(b"Index").unwrap_or_else(|| vec![0, size]);
+    for section in sections.as_chunks::<2>().0 {
         for j in 0..section[1] {
             let row = rows.next()?;
             if kind == 0 || big_endian(&row[..kind]) == 1 {
