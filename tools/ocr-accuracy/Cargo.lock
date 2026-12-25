@@ -676,7 +676,7 @@ dependencies = [
 
 [[package]]
 name = "paginaverto"
-version = "0.3.11"
+version = "0.3.12"
 dependencies = [
  "hayro-ccitt",
  "hayro-jbig2",
@@ -690,7 +690,7 @@ dependencies = [
 
 [[package]]
 name = "paginaverto-ocr"
-version = "0.3.11"
+version = "0.3.12"
 dependencies = [
  "image",
  "ocrs",

@@ -11,6 +11,8 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+## [0.3.12] - 2026-12-25
+
 ### Changed
 
 - **The OCR engine is brought up to date:** `ocrs` 0.14.0 and `rten` 0.28.0,
