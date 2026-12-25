@@ -429,11 +429,12 @@ filters undone. epublift's import emitted the still-deflated bytes under an
 `image/jpeg` label, which made an invalid EPUB. If the filters cannot be undone,
 or the result is not a JPEG, there is no figure.
 
-The engines are pinned exactly (lopdf 0.45.0, ocrs 0.13.1, rten 0.26.0, image
-0.25.10, hayro-jbig2 0.4.0, hayro-jpeg2000 0.5.0, hayro-ccitt 0.5.0, tiff
-0.11.3), because their behaviour is part of the output. lopdf, ocrs, rten and
-image have not moved since 0.1; each
-move changes the output, so each will be measured on its own.
+The engines are pinned exactly (lopdf 0.45.0, ocrs 0.14.0, rten 0.28.0, image
+0.25.10, hayro-jbig2 0.5.0, hayro-jpeg2000 0.6.0, hayro-ccitt 0.6.0, tiff
+0.11.3), because their behaviour is part of the output. lopdf and image have
+not moved since 0.1. A move can change the output, so each is measured: ocrs,
+rten and the hayro decoders moved on 2026-12-25 with none, while lopdf 0.48.0
+changes the text of 2 of 54 local PDFs and was not taken.
 The rest of `Cargo.lock` follows the veripublica family's dependency order:
 every crate it shares with a family project before paginaverto (styloria,
 epubveri, epubsana, kepubverto, imagoverto) is at that project's released

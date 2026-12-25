@@ -18,10 +18,10 @@ paginaverto-ocr = { path = "crates/paginaverto-ocr", version = "=0.3.11" }
 # behaviour (lopdf's `extract_text` above all) is part of the output.
 # Upgrade only from 0.2.0 on, and measure.
 lopdf = "=0.45.0"
-ocrs = "=0.13.1"
+ocrs = "=0.14.0"
 # onnx_format: the models ocrs serves today are .onnx (the .rten files answer
 # 403). Model::load detects the format from the bytes.
-rten = { version = "=0.26.0", features = ["onnx_format"] }
+rten = { version = "=0.28.0", features = ["onnx_format"] }
 image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png"] }
 regex = "1.13.1"
 

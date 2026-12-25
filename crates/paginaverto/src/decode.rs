@@ -112,22 +112,6 @@ fn last_parms<'a>(doc: &'a Document, stream: &'a Stream) -> Option<&'a Dictionar
     }
 }
 
-struct Bilevel(Vec<u8>);
-
-impl hayro_jbig2::Decoder for Bilevel {
-    fn push_pixel(&mut self, black: bool) {
-        self.0.push(if black { 0 } else { 255 });
-    }
-
-    fn push_pixel_chunk(&mut self, black: bool, chunks: u32) {
-        let value = if black { 0 } else { 255 };
-        self.0
-            .extend(std::iter::repeat_n(value, chunks as usize * 8));
-    }
-
-    fn next_line(&mut self) {}
-}
-
 fn jbig2(doc: &Document, stream: &Stream, max_pixels: u64) -> Option<Gray> {
     let settings = hayro_jbig2::DecodeSettings::default();
     let globals = last_parms(doc, stream)
@@ -146,9 +130,8 @@ fn jbig2(doc: &Document, stream: &Stream, max_pixels: u64) -> Option<Gray> {
     let page = hayro_jbig2::Page::new_embedded(&data, globals.as_ref(), &settings).ok()?;
     let (width, height) = (page.width(), page.height());
     fits(width, height, max_pixels)?;
-    let mut out = Bilevel(Vec::with_capacity(width as usize * height as usize));
-    page.decode(&mut out).ok()?;
-    Gray::new(width, height, out.0, max_pixels)
+    let pixels = page.decode().ok()?.data_u8().ok()?;
+    Gray::new(width, height, pixels, max_pixels)
 }
 
 struct FaxRows {
@@ -220,6 +203,7 @@ fn ccitt(doc: &Document, stream: &Stream, max_pixels: u64) -> Option<Gray> {
             _ => hayro_ccitt::EncodingMode::Group3_2D,
         },
         strict: false,
+        cancel: None,
     };
     let data = before_last_filter(doc, stream)?;
     let mut out = FaxRows {
@@ -228,10 +212,9 @@ fn ccitt(doc: &Document, stream: &Stream, max_pixels: u64) -> Option<Gray> {
         rows: 0,
         pixels: Vec::with_capacity(columns as usize * rows as usize),
     };
-    let mut ctx = hayro_ccitt::DecoderContext::new(settings);
     // A damaged stream may still have given most of its rows, and a page cut
     // short is better than none. Less than half of them is garbage.
-    let decoded = hayro_ccitt::decode(&data, &mut out, &mut ctx);
+    let decoded = hayro_ccitt::decode(&data, &mut out, &settings);
     if out.rows == 0 || (decoded.is_err() && out.rows < rows / 2) {
         return None;
     }
@@ -249,7 +232,7 @@ fn jpx(doc: &Document, stream: &Stream, max_pixels: u64) -> Option<Gray> {
     let colors = usize::from(image.color_space().num_channels());
     let step = colors + usize::from(image.has_alpha());
     let mut ctx = hayro_jpeg2000::DecoderContext::default();
-    let samples = image.decode(&mut ctx).ok()?.data_u8();
+    let samples = image.decode(&mut ctx).ok()?.data_u8().ok()?;
     let pixels = samples
         .chunks_exact(step)
         .map(|p| to_gray(&p[..colors]))
@@ -378,7 +361,7 @@ fn jpx_colour(doc: &Document, stream: &Stream, max_pixels: u64) -> Option<image:
     let colors = usize::from(image.color_space().num_channels());
     let step = colors + usize::from(image.has_alpha());
     let mut ctx = hayro_jpeg2000::DecoderContext::default();
-    let samples = image.decode(&mut ctx).ok()?.data_u8();
+    let samples = image.decode(&mut ctx).ok()?.data_u8().ok()?;
     let pixels = samples.chunks_exact(step);
     match colors {
         1 => {

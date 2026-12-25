@@ -11,6 +11,23 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **The OCR engine is brought up to date:** `ocrs` 0.14.0 and `rten` 0.28.0,
+  from 0.13.1 and 0.26.0. On the public accuracy set, 8 pages in English and
+  Turkish, every error rate and paragraph count is the same as before, and so
+  is the time it takes. The model files stay the same.
+- **The image decoders are brought up to date:** `hayro-jbig2` 0.5.0,
+  `hayro-jpeg2000` 0.6.0 and `hayro-ccitt` 0.6.0.
+- **14 more crates in `Cargo.lock` move to newer releases,** among them `zip`
+  9.10.1, `zune-jpeg` 0.5.19, `thiserror` 2.0.24 and `wasm-bindgen` 0.2.131.
+  `tokio` now appears in the lock file through `js-sys`, for Emscripten only: no
+  build of paginaverto compiles it.
+- The output is unchanged: on 54 local PDFs, 40 convert to the same document
+  and the same figures as with 0.3.11, and the others get the same errors.
+  Among them are 8 with JBIG2, 9 with JPEG 2000 and 3 with fax images. `lopdf`
+  stays at 0.45.0: 0.48.0 changes the text of two of them.
+
 ## [0.3.11] - 2026-12-25
 
 ### Security

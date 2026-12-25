@@ -21,6 +21,6 @@ include = [
 [dependencies]
 ocrs.workspace = true
 rten.workspace = true
-rten-tensor = "=0.26.0"
-rten-imageproc = "=0.26.0"
+rten-tensor = "=0.28.0"
+rten-imageproc = "=0.28.0"
 image.workspace = true
